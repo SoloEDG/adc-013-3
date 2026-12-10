@@ -8,6 +8,9 @@
 #include <vector>
 
 int main() {
+    using LayerFn = std::vector<float> (*)(std::span<const std::uint8_t>, std::size_t,
+                                           std::size_t, std::span<const float>,
+                                           std::size_t, std::span<const float>, unsigned);
     constexpr std::size_t rows = 512;
     constexpr std::size_t cols = 1024;
     constexpr std::size_t count = rows * cols;
@@ -21,9 +24,8 @@ int main() {
             values[i] = static_cast<std::int8_t>((i * 7) % range - range / 2);
         const auto packed = adc013::encode(values, bits);
         const auto expected = adc013::matvec_reference(packed, rows, cols, scales, 64, input, bits);
-        for (auto [name, calculate] : {
-                std::pair{"reference", adc013::matvec_reference},
-                {"streaming", adc013::matvec_streaming}}) {
+        for (auto [name, calculate] : {std::pair<const char*, LayerFn>{"reference", &adc013::matvec_reference},
+                                       std::pair<const char*, LayerFn>{"streaming", &adc013::matvec_streaming}}) {
             double best_ms = 1e9;
             for (int run = 0; run < 7; ++run) {
                 const auto start = std::chrono::steady_clock::now();
